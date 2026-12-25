@@ -161,11 +161,15 @@ jobs:
           sed -i 's|^# CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y is not set|CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y|' .config
           # USB WiFi drivers: MT7612U (in-tree mt76) + RTL8811CU/8812AU/8814AU (rtw88 backport)
           # File manager: luci-app-harbor-file
+          # MT7916 NPU firmware: required so mt76 uses the pbs05 fork (with mt7915/npu.c)
+          # that upstream patches 137/138 target; otherwise mt76 builds from vanilla
+          # openwrt/mt76 and the NPU patches fail to apply.
           printf '%s\n' \
             'CONFIG_PACKAGE_kmod-mt76x2u=y' \
             'CONFIG_PACKAGE_kmod-rtl8821cu=y' \
             'CONFIG_PACKAGE_kmod-rtl8812au=y' \
             'CONFIG_PACKAGE_kmod-rtl8814au=y' \
+            'CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y' \
             'CONFIG_PACKAGE_luci-app-harbor-file=y' \
             >> .config
           if [ "${{ github.event.inputs.cache_mode || '使用缓存' }}" != "不使用缓存" ]; then
@@ -176,7 +180,7 @@ jobs:
           echo "=== device profiles enabled ==="
           grep 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y' .config || true
           echo "=== extra packages enabled ==="
-          grep -E 'rtl88|mt76x2u|harbor' .config || true
+          grep -E 'rtl88|mt76x2u|harbor|npu-firmware' .config | grep -vE "is not set" || true
 
       - name: Download package sources
         run: |

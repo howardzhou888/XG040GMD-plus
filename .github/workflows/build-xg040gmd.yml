@@ -80,8 +80,11 @@ jobs:
           # LuCI app: harbor file manager (destan19)
           rm -rf package/luci-app-harbor-file
           git clone --depth 1 https://github.com/destan19/luci-app-harbor-file.git package/luci-app-harbor-file
+          # LuCI app: Nikki Concord (Rust core + Zashboard, prebuilt aarch64_cortex-a53)
+          rm -rf package/luci-app-nikki-concord
+          cp -a overlay/luci-app-nikki-concord ./package/luci-app-nikki-concord
           echo "=== overlay applied ==="
-          ls package/kernel/rtl88-usb package/luci-app-harbor-file
+          ls package/kernel/rtl88-usb package/luci-app-harbor-file package/luci-app-nikki-concord
 
       - name: Compute build cache key
         id: cache-meta
@@ -164,6 +167,8 @@ jobs:
           # MT7916 NPU firmware: required so mt76 uses the pbs05 fork (with mt7915/npu.c)
           # that upstream patches 137/138 target; otherwise mt76 builds from vanilla
           # openwrt/mt76 and the NPU patches fail to apply.
+          # nikki-concord: prebuilt Nikki LuCI + Rust Concord core + Zashboard
+          # web terminal: ttyd + luci-app-ttyd; scheduled reboot: luci-app-autoreboot
           printf '%s\n' \
             'CONFIG_PACKAGE_kmod-mt76x2u=y' \
             'CONFIG_PACKAGE_kmod-rtl8821cu=y' \
@@ -171,6 +176,10 @@ jobs:
             'CONFIG_PACKAGE_kmod-rtl8814au=y' \
             'CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y' \
             'CONFIG_PACKAGE_luci-app-harbor-file=y' \
+            'CONFIG_PACKAGE_luci-app-nikki-concord=y' \
+            'CONFIG_PACKAGE_ttyd=y' \
+            'CONFIG_PACKAGE_luci-app-ttyd=y' \
+            'CONFIG_PACKAGE_luci-app-autoreboot=y' \
             >> .config
           if [ "${{ github.event.inputs.cache_mode || '使用缓存' }}" != "不使用缓存" ]; then
             sed -i '/^CONFIG_DEVEL=/d; /^CONFIG_CCACHE=/d' .config
@@ -180,7 +189,7 @@ jobs:
           echo "=== device profiles enabled ==="
           grep 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y' .config || true
           echo "=== extra packages enabled ==="
-          grep -E 'rtl88|mt76x2u|harbor|npu-firmware' .config | grep -vE "is not set" || true
+          grep -E 'rtl88|mt76x2u|harbor|npu-firmware|nikki|ttyd|autoreboot' .config | grep -vE "is not set" || true
 
       - name: Download package sources
         run: |
@@ -262,6 +271,10 @@ jobs:
             - \`kmod-rtl8814au\` — RTL8814AU（含固件）
           - **MT7612U USB 无线网卡**：\`kmod-mt76x2u\`（树内 mt76 驱动）
           - **文件管理**：\`luci-app-harbor-file\`（[destan19/luci-app-harbor-file](https://github.com/destan19/luci-app-harbor-file)）
+          - **Nikki Concord 代理**：\`luci-app-nikki-concord\`（Rust Concord 内核 + Zashboard 面板，[user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) r54 预编译包集成）
+          - **网页终端**：\`ttyd\` + \`luci-app-ttyd\`（LuCI「系统 → TTYD 终端」，上游默认未设开机自启，可在 LuCI 启动项中开启）
+          - **定时重启**：\`luci-app-autoreboot\`（LuCI「系统 → 计划重启」）
+          - **Honk eBPF 透明代理**：上游已内置（honk 框架 + \`honk-install\` / LuCI 在线安装最新 honk-core，[daeuniverse/honk](https://github.com/daeuniverse/honk)）
           EOF
 
       - name: Upload firmware to GitHub Release

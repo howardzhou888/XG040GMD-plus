@@ -9,6 +9,10 @@
 | USB 无线网卡 8814au | `kmod-rtl8814au`（RTL8814AU） | [lwfinger/rtw88](https://github.com/lwfinger/rtw88) backport |
 | USB 无线网卡 MT7612U | `kmod-mt76x2u`（树内 mt76 驱动） | 上游 PonWrt 自带 |
 | Harbor 文件管理 | `luci-app-harbor-file` | [destan19/luci-app-harbor-file](https://github.com/destan19/luci-app-harbor-file) |
+| Nikki Concord 代理 | Rust Concord 内核 + Zashboard 面板（预编译包集成） | [user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) |
+| 网页终端 | `ttyd` + `luci-app-ttyd` | feeds |
+| 定时重启 | `luci-app-autoreboot`（LuCI「系统 → 计划重启」） | feeds |
+| Honk eBPF 代理 | 上游已内置；核心经 `honk-install` / LuCI 在线升级 | [daeuniverse/honk](https://github.com/daeuniverse/honk) |
 
 ## 固件产物
 

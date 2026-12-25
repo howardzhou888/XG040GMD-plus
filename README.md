@@ -12,6 +12,7 @@
 | Nikki Concord 代理 | Rust Concord 内核 + Zashboard 面板（预编译包集成） | [user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) |
 | 网页终端 | `ttyd` + `luci-app-ttyd` | feeds |
 | 定时重启 | `luci-app-autoreboot`（LuCI「系统 → 计划重启」） | feeds |
+| WiFi 定时开关 | `luci-app-wifischedule`（LuCI「网络 → 无线 → WiFi 计划」） | feeds |
 | Honk eBPF 代理 | 上游已内置；核心经 `honk-install` / LuCI 在线升级 | [daeuniverse/honk](https://github.com/daeuniverse/honk) |
 
 ## 固件产物

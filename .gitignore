@@ -1,0 +1,9 @@
+.workbuddy/
+*.log
+*.json
+run.json
+jobs.json
+tree.json
+uplog.txt
+upruns.json
+upjobs.json

@@ -10,7 +10,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-nikki-concord
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=1
+PKG_RELEASE:=r54
 
 PKG_SOURCE:=luci-app-nikki-concord-0.1.0-r54_aarch64_cortex-a53.ipk
 PKG_SOURCE_URL:=https://github.com/user-7392/nikki-concord/releases/download/v0.1.0-r54
@@ -63,6 +63,11 @@ define Package/luci-app-nikki-concord/install
 	# (TUN never comes online). Shipping it makes the service work out of the box.
 	$(INSTALL_DIR) $(1)/etc/nikkic/run/core
 	$(INSTALL_DATA) ./Country.mmdb $(1)/etc/nikkic/run/core/Country.mmdb
+	# Fixed external-controller API secret (admin) so the Zashboard jump from
+	# LuCI (?secret=admin) logs in automatically; init='0' keeps first-boot.sh
+	# from regenerating a random secret on first boot.
+	$(INSTALL_DIR) $(1)/etc/uci-defaults
+	$(INSTALL_BIN) ./files/99-nikki-admin $(1)/etc/uci-defaults/99-nikki-admin
 endef
 
 $(eval $(call BuildPackage,luci-app-nikki-concord))

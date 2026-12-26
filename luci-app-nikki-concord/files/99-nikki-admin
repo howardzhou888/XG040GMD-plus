@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fix the Nikki Concord external-controller API secret to 'admin' and keep
+# the bundled Zashboard auto-login working out of the box:
+# - init='0' stops first-boot.sh from generating a random api_secret
+# - openDashboard() passes uci nikkic.mixin.api_secret as the ?secret=
+#   URL parameter, so the dashboard is logged in automatically
+[ -f /etc/config/nikkic ] || exit 0
+uci -q set nikkic.config.init='0'
+uci -q set nikkic.mixin.api_secret='admin'
+uci -q commit nikkic
+exit 0

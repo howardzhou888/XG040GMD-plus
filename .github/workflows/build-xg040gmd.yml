@@ -83,6 +83,23 @@ jobs:
           # LuCI app: Nikki Concord (Rust core + Zashboard, prebuilt aarch64_cortex-a53)
           rm -rf package/luci-app-nikki-concord
           cp -a overlay/luci-app-nikki-concord ./package/luci-app-nikki-concord
+          # Pre-seed the Concord GeoIP MMDB (concord downloads it from GitHub on
+          # first start, which times out behind the GFW and leaves TUN offline).
+          # Mirror chain validated on-device: gh-proxy.com / ghfast.top / direct.
+          curl -fsSL --retry 3 --max-time 120 \
+            -o package/luci-app-nikki-concord/Country.mmdb \
+            "https://gh-proxy.com/https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download/country.mmdb" \
+          || curl -fsSL --retry 3 --max-time 120 \
+            -o package/luci-app-nikki-concord/Country.mmdb \
+            "https://ghfast.top/https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download/country.mmdb" \
+          || curl -fsSL --retry 3 --max-time 120 \
+            -o package/luci-app-nikki-concord/Country.mmdb \
+            "https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download/country.mmdb"
+          # Default LAN IP: 192.168.2.1/24 so wireless relay (wwan upstream at
+          # 192.168.1.1) never conflicts with the LAN subnet.
+          sed -i 's|lan) ipad=${ipaddr:-"192.168.1.1"} ;;|lan) ipad=${ipaddr:-"192.168.2.1"} ;;|' \
+            package/base-files/files/bin/config_generate
+          grep -n '192.168.2.1' package/base-files/files/bin/config_generate
           echo "=== overlay applied ==="
           ls package/kernel/rtl88-usb package/luci-app-harbor-file package/luci-app-nikki-concord
 
@@ -278,7 +295,8 @@ jobs:
           - **MT7612U USB 无线网卡**：\`kmod-mt76x2u\`（树内 mt76 驱动）
           - **MT7921AU USB 无线网卡**：\`kmod-mt7921u\`（树内 mt76 驱动 + \`kmod-mt7921-firmware\` 固件；驱动源码已含 openwrt PR #25496 / BKPepe \`mt76-usb-hardening-2512\` 的 USB 传输加固与 MT7921 锁反转修复，无需额外补丁）
           - **文件管理**：\`luci-app-harbor-file\`（[destan19/luci-app-harbor-file](https://github.com/destan19/luci-app-harbor-file)）
-          - **Nikki Concord 代理**：\`luci-app-nikki-concord\`（Rust Concord 内核 + Zashboard 面板，[user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) r54 预编译包集成）
+          - **Nikki Concord 代理**：\`luci-app-nikki-concord\`（Rust Concord 内核 + Zashboard 面板，[user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) r54 预编译包集成，**内置 GeoIP MMDB，开箱即用**）
+          - **默认 LAN 地址**：\`192.168.2.1/24\`（避免无线中继时与上游 192.168.1.1 网段冲突）
           - **网页终端**：\`ttyd\` + \`luci-app-ttyd\`（LuCI「系统 → TTYD 终端」，上游默认未设开机自启，可在 LuCI 启动项中开启）
           - **定时重启**：\`luci-app-autoreboot\`（LuCI「系统 → 计划重启」）
           - **WiFi 定时开关**：\`luci-app-wifischedule\`（LuCI「网络 → 无线 → WiFi 计划」，支持多时段定时开/关）

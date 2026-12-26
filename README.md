@@ -10,7 +10,7 @@
 | USB 无线网卡 MT7612U | `kmod-mt76x2u`（树内 mt76 驱动） | 上游 PonWrt 自带 |
 | USB 无线网卡 MT7921AU | `kmod-mt7921u`（树内 mt76 驱动 + 固件，含 USB 加固修复） | 上游 PonWrt 自带（pbs05/mt76 已含 openwrt PR #25496 加固系列） |
 | Harbor 文件管理 | `luci-app-harbor-file` | [destan19/luci-app-harbor-file](https://github.com/destan19/luci-app-harbor-file) |
-| Nikki Concord 代理 | Rust Concord 内核 + Zashboard 面板（预编译包集成） | [user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) |
+| Nikki Concord 代理 | Rust Concord 内核 + Zashboard 面板（预编译包集成，**内置 GeoIP MMDB 开箱即用**） | [user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) |
 | 网页终端 | `ttyd` + `luci-app-ttyd` | feeds |
 | 定时重启 | `luci-app-autoreboot`（LuCI「系统 → 计划重启」） | feeds |
 | WiFi 定时开关 | `luci-app-wifischedule`（LuCI「网络 → 无线 → WiFi 计划」） | feeds |
@@ -47,6 +47,8 @@ rtl88-usb/Makefile                     # Realtek USB WiFi 驱动包（rtw88 back
 上游源码（含全部机型配置 `configs/`、补丁、custom 包脚本）构建时直接从 `wuziwei/ponwrt-AN7581` 拉取，不做本地复制，保证始终与上游同步。
 
 ## 驱动适配说明
+
+> 默认 LAN 地址为 **192.168.2.1/24**（避免无线中继时与上游 192.168.1.1 冲突）；SSH（dropbear）默认开启并绑定 LAN。
 
 `rtl88-usb` 包基于 [lwfinger/rtw88](https://github.com/lwfinger/rtw88)（与 Linux wireless-next 同步的 rtw88 backport，支持 5.4+ 内核，含 6.18），锁定 commit `f1dd7c3`，四颗芯片共用同一 mac80211 栈：
 

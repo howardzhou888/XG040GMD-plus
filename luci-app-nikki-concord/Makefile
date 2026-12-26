@@ -58,6 +58,11 @@ endef
 
 define Package/luci-app-nikki-concord/install
 	tar -xzf $(PKG_BUILD_DIR)/data.tar.gz -C $(1)
+	# Pre-seed the GeoIP MMDB: concord fetches it from GitHub on first start,
+	# which times out without connectivity and leaves the core degraded
+	# (TUN never comes online). Shipping it makes the service work out of the box.
+	$(INSTALL_DIR) $(1)/etc/nikkic/run/core
+	$(INSTALL_DATA) ./Country.mmdb $(1)/etc/nikkic/run/core/Country.mmdb
 endef
 
 $(eval $(call BuildPackage,luci-app-nikki-concord))

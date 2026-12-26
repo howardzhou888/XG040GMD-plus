@@ -163,6 +163,9 @@ jobs:
           sed -i 's/^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y/# & is not set/' .config
           sed -i 's|^# CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y is not set|CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_nokia_xg-040g-md-ubi=y|' .config
           # USB WiFi drivers: MT7612U (in-tree mt76) + RTL8811CU/8812AU/8814AU (rtw88 backport)
+          # + MT7921AU (kmod-mt7921u, in-tree mt76; the pbs05 mt76 fork already
+          #   contains the mt76-usb hardening series from openwrt PR #25496 /
+          #   BKPepe mt76-usb-hardening-2512, so no extra patches are needed)
           # File manager: luci-app-harbor-file
           # MT7916 NPU firmware: required so mt76 uses the pbs05 fork (with mt7915/npu.c)
           # that upstream patches 137/138 target; otherwise mt76 builds from vanilla
@@ -175,6 +178,7 @@ jobs:
             'CONFIG_PACKAGE_kmod-rtl8821cu=y' \
             'CONFIG_PACKAGE_kmod-rtl8812au=y' \
             'CONFIG_PACKAGE_kmod-rtl8814au=y' \
+            'CONFIG_PACKAGE_kmod-mt7921u=y' \
             'CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y' \
             'CONFIG_PACKAGE_luci-app-harbor-file=y' \
             'CONFIG_PACKAGE_luci-app-nikki-concord=y' \
@@ -191,7 +195,7 @@ jobs:
           echo "=== device profiles enabled ==="
           grep 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y' .config || true
           echo "=== extra packages enabled ==="
-          grep -E 'rtl88|mt76x2u|harbor|npu-firmware|nikki|ttyd|autoreboot|wifischedule' .config | grep -vE "is not set" || true
+          grep -E 'rtl88|mt76x2u|mt7921u|harbor|npu-firmware|nikki|ttyd|autoreboot|wifischedule' .config | grep -vE "is not set" || true
 
       - name: Download package sources
         run: |
@@ -272,6 +276,7 @@ jobs:
             - \`kmod-rtl8812au\` — RTL8811AU / RTL8812AU / RTL8821AU
             - \`kmod-rtl8814au\` — RTL8814AU（含固件）
           - **MT7612U USB 无线网卡**：\`kmod-mt76x2u\`（树内 mt76 驱动）
+          - **MT7921AU USB 无线网卡**：\`kmod-mt7921u\`（树内 mt76 驱动 + \`kmod-mt7921-firmware\` 固件；驱动源码已含 openwrt PR #25496 / BKPepe \`mt76-usb-hardening-2512\` 的 USB 传输加固与 MT7921 锁反转修复，无需额外补丁）
           - **文件管理**：\`luci-app-harbor-file\`（[destan19/luci-app-harbor-file](https://github.com/destan19/luci-app-harbor-file)）
           - **Nikki Concord 代理**：\`luci-app-nikki-concord\`（Rust Concord 内核 + Zashboard 面板，[user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) r54 预编译包集成）
           - **网页终端**：\`ttyd\` + \`luci-app-ttyd\`（LuCI「系统 → TTYD 终端」，上游默认未设开机自启，可在 LuCI 启动项中开启）

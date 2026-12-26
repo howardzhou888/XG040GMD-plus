@@ -8,6 +8,7 @@
 | USB 无线网卡 rtl8812au | `kmod-rtl8812au`（RTL8811AU / RTL8812AU / RTL8821AU） | [lwfinger/rtw88](https://github.com/lwfinger/rtw88) backport |
 | USB 无线网卡 8814au | `kmod-rtl8814au`（RTL8814AU） | [lwfinger/rtw88](https://github.com/lwfinger/rtw88) backport |
 | USB 无线网卡 MT7612U | `kmod-mt76x2u`（树内 mt76 驱动） | 上游 PonWrt 自带 |
+| USB 无线网卡 MT7921AU | `kmod-mt7921u`（树内 mt76 驱动 + 固件，含 USB 加固修复） | 上游 PonWrt 自带（pbs05/mt76 已含 openwrt PR #25496 加固系列） |
 | Harbor 文件管理 | `luci-app-harbor-file` | [destan19/luci-app-harbor-file](https://github.com/destan19/luci-app-harbor-file) |
 | Nikki Concord 代理 | Rust Concord 内核 + Zashboard 面板（预编译包集成） | [user-7392/nikki-concord](https://github.com/user-7392/nikki-concord) |
 | 网页终端 | `ttyd` + `luci-app-ttyd` | feeds |
@@ -53,5 +54,6 @@ rtl88-usb/Makefile                     # Realtek USB WiFi 驱动包（rtw88 back
 - RTL8812AU/8821AU/8811AU → `rtw_8812au.ko`（固件 `rtw8812a_fw.bin`、`rtw8821a_fw.bin`）
 - RTL8814AU → `rtw_8814au.ko`（固件 `rtw8814a_fw.bin`）
 - MT7612U → 树内 `kmod-mt76x2u`（`mt76x2u.ko`）
+- MT7921AU → 树内 `kmod-mt7921u`（`mt7921u.ko`，固件 `WIFI_MT7961_patch_mcu_1_2_hdr.bin` / `WIFI_RAM_CODE_MT7961_1.bin`；驱动源码 pbs05/mt76 已包含 openwrt PR #25496 / BKPepe `mt76-usb-hardening-2512` 的 USB 传输加固、总线挂起防护与 MT7921 锁反转修复）
 
 USB 网卡插入后由 `wpad-openssl` 统一管理，LuCI「网络 → 无线」中即可配置。

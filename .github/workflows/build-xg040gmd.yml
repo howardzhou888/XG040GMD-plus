@@ -93,6 +93,11 @@ jobs:
           mkdir -p package/base-files/files/etc/uci-defaults
           printf '#!/bin/sh\n/etc/init.d/ttyd enable\nexit 0\n' \
             > package/base-files/files/etc/uci-defaults/99-ttyd-enable
+          # honk: replace the default config.dae with the community template
+          # (qichiyuhub/rule), subscription/group scaffolding included
+          cp overlay/honk-config/config.dae package/honk/files/config.dae
+          echo "=== honk config.dae head ==="
+          head -3 package/honk/files/config.dae
           # Pre-seed the Concord GeoIP MMDB (concord downloads it from GitHub on
           # first start, which times out behind the GFW and leaves TUN offline).
           # Mirror chain validated on-device: gh-proxy.com / ghfast.top / direct.
@@ -310,7 +315,7 @@ jobs:
           - **网页终端**：\`ttyd\` + \`luci-app-ttyd\`（LuCI「系统 → TTYD 终端」，上游默认未设开机自启，可在 LuCI 启动项中开启）
           - **定时重启**：\`luci-app-autoreboot\`（LuCI「系统 → 计划重启」）
           - **WiFi 定时开关**：\`luci-app-wifischedule\`（LuCI「网络 → 无线 → WiFi 计划」，支持多时段定时开/关）
-          - **Honk eBPF 透明代理**：上游已内置（honk 框架 + \`honk-install\` / LuCI 在线安装最新 honk-core，[daeuniverse/honk](https://github.com/daeuniverse/honk)）；**LuCI「检查更新」经 gh-proxy 镜像查询 GitHub Releases，可正常在线安装/升级 honk-core**（honk-core 本体不预装，点「检查更新」→「升级」即可）
+          - **Honk eBPF 透明代理**：上游已内置（honk 框架 + \`honk-install\` / LuCI 在线安装最新 honk-core，[daeuniverse/honk](https://github.com/daeuniverse/honk)）；**LuCI「检查更新」经 gh-proxy 镜像查询 GitHub Releases，可正常在线安装/升级 honk-core**（honk-core 本体不预装，点「检查更新」→「升级」即可）；**默认配置采用 [qichiyuhub/rule](https://github.com/qichiyuhub/rule) 模板**（订阅/分组框架，LuCI 配置页填入订阅链接即可使用）
           - **ttyd 网页终端默认开机自启**
           - **Nikki 外部控制 API 密码默认 \`admin\`**：LuCI 打开 Zashboard 自动带 \`?secret=admin\` 免输入登录
           EOF

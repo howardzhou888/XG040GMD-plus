@@ -24,6 +24,9 @@ on:
     paths:
       - 'configs/**'
       - 'rtl88-usb/**'
+      - 'luci-app-nikki-concord/**'
+      - 'honk-pkg-mirror/**'
+      - 'honk-config/**'
       - '.github/workflows/build-xg040gmd.yml'
 
 concurrency:

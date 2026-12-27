@@ -217,6 +217,7 @@ jobs:
             'CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y' \
             'CONFIG_PACKAGE_luci-app-harbor-file=y' \
             'CONFIG_PACKAGE_luci-app-nikki-concord=y' \
+            'CONFIG_PACKAGE_honk-pkg-mirror=y' \
             'CONFIG_PACKAGE_ttyd=y' \
             'CONFIG_PACKAGE_luci-app-ttyd=y' \
             'CONFIG_PACKAGE_luci-app-autoreboot=y' \
@@ -230,7 +231,7 @@ jobs:
           echo "=== device profiles enabled ==="
           grep 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y' .config || true
           echo "=== extra packages enabled ==="
-          grep -E 'rtl88|mt76x2u|mt7921u|harbor|npu-firmware|nikki|ttyd|autoreboot|wifischedule' .config | grep -vE "is not set" || true
+          grep -E 'rtl88|mt76x2u|mt7921u|harbor|npu-firmware|nikki|honk|ttyd|autoreboot|wifischedule' .config | grep -vE "is not set" || true
 
       - name: Download package sources
         run: |

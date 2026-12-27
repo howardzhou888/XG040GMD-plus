@@ -10,7 +10,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-nikki-concord
 PKG_VERSION:=0.1.0
-PKG_RELEASE:=r54
+PKG_RELEASE:=54
 
 PKG_SOURCE:=luci-app-nikki-concord-0.1.0-r54_aarch64_cortex-a53.ipk
 PKG_SOURCE_URL:=https://github.com/user-7392/nikki-concord/releases/download/v0.1.0-r54

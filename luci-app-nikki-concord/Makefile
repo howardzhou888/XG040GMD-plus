@@ -58,6 +58,11 @@ endef
 
 define Package/luci-app-nikki-concord/install
 	tar -xzf $(PKG_BUILD_DIR)/data.tar.gz -C $(1)
+	# Mutual exclusion: honk and nikki are both transparent proxies with DNS
+	# hijacking - running both at once corrupts each other's routing rules.
+	# Stop honk before the Concord core starts.
+	sed -i 's|^start_service() {|start_service() {\n\t/etc/init.d/honk stop >/dev/null 2>\&1 \|\| true|' \
+		$(1)/etc/init.d/nikkic
 	# Pre-seed the GeoIP MMDB: concord fetches it from GitHub on first start,
 	# which times out without connectivity and leaves the core degraded
 	# (TUN never comes online). Shipping it makes the service work out of the box.

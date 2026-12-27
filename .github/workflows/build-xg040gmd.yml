@@ -25,6 +25,7 @@ on:
       - 'configs/**'
       - 'rtl88-usb/**'
       - 'luci-app-nikki-concord/**'
+      - 'honk-core-preload/**'
       - 'honk-config/**'
       - '.github/workflows/build-xg040gmd.yml'
 
@@ -93,6 +94,36 @@ jobs:
           # collide with it in apk: "trying to overwrite usr/libexec/...").
           sed -i "s|HONK_RELEASES_API='https://api.github.com/|HONK_RELEASES_API='https://gh-proxy.com/https://api.github.com/|" \
             package/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg
+          # The stock config.dae ships "ui: embedded" (doona panel), which only
+          # the "full" honk-core variant provides; the stock default native-api
+          # variant fatal-errors with "embedded native UI requires the
+          # native-ui feature". Align both update helpers on the full variant
+          # so LuCI-driven upgrades never swap back to the broken one.
+          sed -i 's|${HONK_VARIANT:-native-api}|${HONK_VARIANT:-full}|' \
+            package/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg
+          # honk-install: same variant default, and the Releases API query has
+          # to go through gh-proxy.com (direct api.github.com dies behind the
+          # GFW and honk-install would silently fall back to an old default tag)
+          sed -i 's|DEFAULT_VARIANT="native-api"|DEFAULT_VARIANT="full"|' \
+            package/honk/files/honk-install
+          sed -i "s|API_URL=\"https://api.github.com/|API_URL=\"https://gh-proxy.com/https://api.github.com/|" \
+            package/honk/files/honk-install
+          echo "=== honk-install patched lines ==="
+          grep -nE 'DEFAULT_VARIANT|^API_URL' package/honk/files/honk-install
+          echo "=== daeuniverse-pkg variant line ==="
+          grep -n 'HONK_VARIANT' package/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg
+          # Mutual exclusion: honk and nikki are both transparent proxies with
+          # DNS hijacking - running both corrupts each other's routing rules.
+          # nikki side is patched inside the luci-app-nikki-concord Makefile.
+          sed -i 's|^start_service() {|start_service() {\n\t/etc/init.d/nikkic stop >/dev/null 2>\&1 \|\| true|' \
+            package/honk/files/honk.init
+          echo "=== honk.init mutual exclusion ==="
+          sed -n '/^start_service() {/,+2p' package/honk/files/honk.init
+          # honk: align the procd --data-dir with the bundled config.dae
+          # (global.data_dir=/etc/honk); the stock UCI default /etc/honk/data
+          # fatal-errors with "global.data_dir differs from --data-dir"
+          printf '#!/bin/sh\nuci -q set honk.config.data_dir="/etc/honk"\nuci -q commit honk\nexit 0\n' \
+            > package/base-files/files/etc/uci-defaults/99-honk-datadir
           echo "=== daeuniverse-pkg API line after patch ==="
           grep -n "^HONK_RELEASES_API" package/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg
           # ttyd: enable at boot by default
@@ -104,6 +135,34 @@ jobs:
           cp overlay/honk-config/config.dae package/honk/files/config.dae
           echo "=== honk config.dae head ==="
           head -3 package/honk/files/config.dae
+          # Preload honk-core: download the latest official "full" variant
+          # (embedded doona UI required by config.dae) so the proxy works out
+          # of the box and LuCI shows a real version instead of not-installed.
+          # LuCI "Check for updates" keeps working online via honk-install.
+          HONK_DL=""
+          for TAG in $(curl -fsSL --retry 3 --max-time 120 \
+              "https://gh-proxy.com/https://api.github.com/repos/daeuniverse/honk/releases?per_page=10" \
+              | jq -r '.[] | select(.draft != true and .prerelease != true) | .tag_name' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' | head -3); do
+            TAR="honk-core-${TAG}-aarch64-unknown-linux-musl-full.tar.gz"
+            if curl -fsSL --retry 3 --max-time 300 \
+                -o /tmp/honk-core.tar.gz \
+                "https://gh-proxy.com/https://github.com/daeuniverse/honk/releases/download/${TAG}/${TAR}"; then
+              HONK_DL="${TAG}"; break
+            fi
+          done
+          if [ -z "$HONK_DL" ]; then
+            echo "FATAL: could not download any honk-core full variant"; exit 1
+          fi
+          echo "downloaded honk-core ${HONK_DL} (full)"
+          mkdir -p /tmp/honkcore-stage package/honk-core-preload/files/usr/bin
+          tar -xzf /tmp/honk-core.tar.gz -C /tmp/honkcore-stage
+          HONK_BIN=$(find /tmp/honkcore-stage -type f -name honk-core | head -1)
+          [ -n "$HONK_BIN" ] || { echo "FATAL: honk-core binary not found in tarball"; exit 1; }
+          cp -f "$HONK_BIN" package/honk-core-preload/files/usr/bin/honk-core
+          chmod 755 package/honk-core-preload/files/usr/bin/honk-core
+          sed -i "s|PKG_VERSION:=0.0.0-buildtime|PKG_VERSION:=${HONK_DL#v}|" package/honk-core-preload/Makefile
+          grep -n "PKG_VERSION" package/honk-core-preload/Makefile | head -2
           # Pre-seed the Concord GeoIP MMDB (concord downloads it from GitHub on
           # first start, which times out behind the GFW and leaves TUN offline).
           # Mirror chain validated on-device: gh-proxy.com / ghfast.top / direct.
@@ -220,6 +279,7 @@ jobs:
             'CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y' \
             'CONFIG_PACKAGE_luci-app-harbor-file=y' \
             'CONFIG_PACKAGE_luci-app-nikki-concord=y' \
+            'CONFIG_PACKAGE_honk-core-preload=y' \
             'CONFIG_PACKAGE_ttyd=y' \
             'CONFIG_PACKAGE_luci-app-ttyd=y' \
             'CONFIG_PACKAGE_luci-app-autoreboot=y' \
@@ -321,7 +381,8 @@ jobs:
           - **网页终端**：\`ttyd\` + \`luci-app-ttyd\`（LuCI「系统 → TTYD 终端」，上游默认未设开机自启，可在 LuCI 启动项中开启）
           - **定时重启**：\`luci-app-autoreboot\`（LuCI「系统 → 计划重启」）
           - **WiFi 定时开关**：\`luci-app-wifischedule\`（LuCI「网络 → 无线 → WiFi 计划」，支持多时段定时开/关）
-          - **Honk eBPF 透明代理**：上游已内置（honk 框架 + \`honk-install\` / LuCI 在线安装最新 honk-core，[daeuniverse/honk](https://github.com/daeuniverse/honk)）；**LuCI「检查更新」经 gh-proxy 镜像查询 GitHub Releases，可正常在线安装/升级 honk-core**（honk-core 本体不预装，点「检查更新」→「升级」即可）；**默认配置采用 [qichiyuhub/rule](https://github.com/qichiyuhub/rule) 模板**（订阅/分组框架，LuCI 配置页填入订阅链接即可使用）
+          - **Honk eBPF 透明代理**：上游已内置（honk 框架，[daeuniverse/honk](https://github.com/daeuniverse/honk)）；**预装最新版 honk-core（full 变体，含内嵌 doona 面板）**，开箱即用、LuCI 显示真实版本；**LuCI「检查更新」经 gh-proxy 镜像查询 GitHub Releases，可正常在线升级**（更新链路默认 full 变体，不会装回缺 UI 的 native-api 变体）；**默认配置采用 [qichiyuhub/rule](https://github.com/qichiyuhub/rule) 模板**（订阅/分组框架，LuCI 配置页填入订阅链接即可使用）
+          - **Honk/Nikki 互斥**：两者均为透明代理（含 DNS 劫持），**不可同时开启**——任一服务启动时自动停止另一个，避免路由规则互相污染导致代理异常
           - **ttyd 网页终端默认开机自启**
           - **Nikki 外部控制 API 密码默认 \`admin\`**：LuCI 打开 Zashboard 自动带 \`?secret=admin\` 免输入登录
           EOF

@@ -4,8 +4,11 @@
 # - init='0' stops first-boot.sh from generating a random api_secret
 # - openDashboard() passes uci nikkic.mixin.api_secret as the ?secret=
 #   URL parameter, so the dashboard is logged in automatically
+# - api_listen moved to 9091: honk's doona panel (config.dae native_api)
+#   owns 0.0.0.0:9090, and both cores listening there would break one of them
 [ -f /etc/config/nikkic ] || exit 0
 uci -q set nikkic.config.init='0'
 uci -q set nikkic.mixin.api_secret='admin'
+uci -q set nikkic.mixin.api_listen='[::]:9091'
 uci -q commit nikkic
 exit 0

@@ -166,7 +166,10 @@ jobs:
           [ -n "$HONK_BIN" ] || { echo "FATAL: honk-core binary not found in tarball"; exit 1; }
           cp -f "$HONK_BIN" package/honk-core-preload/files/usr/bin/honk-core
           chmod 755 package/honk-core-preload/files/usr/bin/honk-core
-          sed -i "s|PKG_VERSION:=0.0.0-buildtime|PKG_VERSION:=${HONK_DL#v}|" package/honk-core-preload/Makefile
+          # apk versions only allow "-" for the trailing -rN, convert
+          # "-beta.8" to the Alpine-style "_beta8" suffix
+          HONK_VER=$(printf '%s' "${HONK_DL#v}" | sed 's/-\([A-Za-z]*\)\./_\1/')
+          sed -i "s|PKG_VERSION:=0.0.0-buildtime|PKG_VERSION:=${HONK_VER}|" package/honk-core-preload/Makefile
           grep -n "PKG_VERSION" package/honk-core-preload/Makefile | head -2
           # Pre-seed the Concord GeoIP MMDB (concord downloads it from GitHub on
           # first start, which times out behind the GFW and leaves TUN offline).

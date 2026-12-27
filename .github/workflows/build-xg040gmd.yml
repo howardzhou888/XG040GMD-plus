@@ -289,7 +289,8 @@ jobs:
           # that upstream patches 137/138 target; otherwise mt76 builds from vanilla
           # openwrt/mt76 and the NPU patches fail to apply.
           # web terminal: ttyd + luci-app-ttyd; scheduled reboot: luci-app-autoreboot
-          # Explicitly DISABLED: nikki (removed - honk only), wifischedule (removed)
+          # Explicitly DISABLED: nikki (removed - honk only). wifischedule is
+          # back (v13): scheduled WiFi on/off restored by user request.
           printf '%s\n' \
             'CONFIG_PACKAGE_kmod-mt76x2u=y' \
             'CONFIG_PACKAGE_kmod-rtl8821cu=y' \
@@ -302,9 +303,9 @@ jobs:
             'CONFIG_PACKAGE_ttyd=y' \
             'CONFIG_PACKAGE_luci-app-ttyd=y' \
             'CONFIG_PACKAGE_luci-app-autoreboot=y' \
+            'CONFIG_PACKAGE_luci-app-wifischedule=y' \
+            'CONFIG_PACKAGE_wifischedule=y' \
             '# CONFIG_PACKAGE_luci-app-nikki-concord is not set' \
-            '# CONFIG_PACKAGE_luci-app-wifischedule is not set' \
-            '# CONFIG_PACKAGE_wifischedule is not set' \
             >> .config
           if [ "${{ github.event.inputs.cache_mode || '使用缓存' }}" != "不使用缓存" ]; then
             sed -i '/^CONFIG_DEVEL=/d; /^CONFIG_CCACHE=/d' .config
@@ -314,7 +315,7 @@ jobs:
           echo "=== device profiles enabled ==="
           grep 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_.*=y' .config || true
           echo "=== extra packages enabled ==="
-          grep -E 'rtl88|mt76x2u|mt7921u|harbor|npu-firmware|honk|ttyd|autoreboot' .config | grep -vE "is not set" || true
+          grep -E 'rtl88|mt76x2u|mt7921u|harbor|npu-firmware|honk|ttyd|autoreboot|wifischedule' .config | grep -vE "is not set" || true
 
       - name: Download package sources
         run: |
@@ -401,7 +402,8 @@ jobs:
           - **网页终端**：\`ttyd\` + \`luci-app-ttyd\`（LuCI「系统 → TTYD 终端」，上游默认未设开机自启，可在 LuCI 启动项中开启）
           - **定时重启**：\`luci-app-autoreboot\`（LuCI「系统 → 计划重启」）
           - **Honk eBPF 透明代理**（唯一代理方案）：上游已内置（honk 框架，[daeuniverse/honk](https://github.com/daeuniverse/honk)）；**预装最新版 honk-core（full 变体，含内嵌 doona 面板）**，开箱即用、LuCI 显示真实版本；**LuCI「检查更新」经 gh-proxy 镜像查询 GitHub Releases，可正常在线升级**（更新链路默认 full 变体，不会装回缺 UI 的 native-api 变体）；**默认配置采用 [qichiyuhub/rule](https://github.com/qichiyuhub/rule) 模板**（订阅/分组框架，LuCI 配置页填入订阅链接即可使用）
-          - **本版移除**：Nikki Concord 全套（软件包 + 配置，代理统一由 Honk 承担）、WiFi 计划插件（wifischedule）
+          - **本版移除**：Nikki Concord 全套（软件包 + 配置，代理统一由 Honk 承担）
+          - **WiFi 定时回归**：\`luci-app-wifischedule\` + \`wifischedule\`（LuCI「网络 → 无线计划」）——按日程自动开关无线；注意 radio1（8814AU）承担 5G 中继上行，定时规则请勿覆盖其上网时段，建议只对 radio0 定时
           - **Honk 开机自启修复**：启动经 \`honk-bootwait\` 引导——上游默认路由就绪前 honk-core **不运行**（LAN DNS 由 dnsmasq 自然服务，杜绝"运行中但 0 节点"的 SERVFAIL 瘫痪窗口），路由出现后立即拉起并首次即拉取订阅成功；wan/wwan 接口上线触发器兜底任何后续重连场景
           - **ttyd 网页终端默认开机自启**
           EOF

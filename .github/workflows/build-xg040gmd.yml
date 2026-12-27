@@ -139,6 +139,9 @@ jobs:
           # (embedded doona UI required by config.dae) so the proxy works out
           # of the box and LuCI shows a real version instead of not-installed.
           # LuCI "Check for updates" keeps working online via honk-install.
+          rm -rf package/honk-core-preload
+          cp -a overlay/honk-core-preload ./package/honk-core-preload
+          mkdir -p package/honk-core-preload/files/usr/bin
           HONK_DL=""
           # NOTE: honk marks every release prerelease=true, so only drafts are
           # excluded here; the tag regex keeps debug.* tags out.

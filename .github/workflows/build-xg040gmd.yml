@@ -25,7 +25,6 @@ on:
       - 'configs/**'
       - 'rtl88-usb/**'
       - 'luci-app-nikki-concord/**'
-      - 'honk-pkg-mirror/**'
       - 'honk-config/**'
       - '.github/workflows/build-xg040gmd.yml'
 
@@ -89,9 +88,13 @@ jobs:
           # gh-proxy mirror for the daeuniverse package helper: LuCI honk
           # "Check for updates" queries api.github.com directly and fails
           # behind the GFW (403/timeout), so honk-core can never be offered
-          # for online install/upgrade. Overwrite with the mirrored copy.
-          rm -rf package/honk-pkg-mirror
-          cp -a overlay/honk-pkg-mirror ./package/honk-pkg-mirror
+          # for online install/upgrade. Patch the helper inside the upstream
+          # luci-lib-daeuniverse package (a separate overwrite package would
+          # collide with it in apk: "trying to overwrite usr/libexec/...").
+          sed -i "s|HONK_RELEASES_API='https://api.github.com/|HONK_RELEASES_API='https://gh-proxy.com/https://api.github.com/|" \
+            package/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg
+          echo "=== daeuniverse-pkg API line after patch ==="
+          grep -n "^HONK_RELEASES_API" package/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg
           # ttyd: enable at boot by default
           mkdir -p package/base-files/files/etc/uci-defaults
           printf '#!/bin/sh\n/etc/init.d/ttyd enable\nexit 0\n' \
@@ -217,7 +220,6 @@ jobs:
             'CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y' \
             'CONFIG_PACKAGE_luci-app-harbor-file=y' \
             'CONFIG_PACKAGE_luci-app-nikki-concord=y' \
-            'CONFIG_PACKAGE_honk-pkg-mirror=y' \
             'CONFIG_PACKAGE_ttyd=y' \
             'CONFIG_PACKAGE_luci-app-ttyd=y' \
             'CONFIG_PACKAGE_luci-app-autoreboot=y' \

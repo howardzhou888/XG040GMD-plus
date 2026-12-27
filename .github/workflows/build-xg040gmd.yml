@@ -108,6 +108,16 @@ jobs:
           grep -nE 'DEFAULT_VARIANT|^API_URL' package/honk/files/honk-install
           echo "=== daeuniverse-pkg variant line ==="
           grep -n 'HONK_VARIANT' package/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg
+          # Boot fix: honk autostarts (START=99) but the wwan relay upstream
+          # takes longer to come up, so the startup subscription fetch fails
+          # with "Network unreachable" and (subscription interval: 0s) never
+          # retries - honk keeps running with 0 nodes until manually
+          # restarted. Wait (up to 120s) for a default route before starting
+          # honk-core so the first subscription fetch succeeds.
+          sed -i 's|^start_service() {|start_service() {\n\tlocal wt=0; while [ $wt -lt 120 ] \&\& [ -z "$(ip -4 route show default 2>/dev/null)" ]; do sleep 2; wt=$((wt+2)); done|' \
+            package/honk/files/honk.init
+          echo "=== honk.init boot wait ==="
+          sed -n '/^start_service() {/,+1p' package/honk/files/honk.init
           # honk: align the procd --data-dir with the bundled config.dae
           # (global.data_dir=/etc/honk); the stock UCI default /etc/honk/data
           # fatal-errors with "global.data_dir differs from --data-dir"
@@ -366,6 +376,7 @@ jobs:
           - **定时重启**：\`luci-app-autoreboot\`（LuCI「系统 → 计划重启」）
           - **Honk eBPF 透明代理**（唯一代理方案）：上游已内置（honk 框架，[daeuniverse/honk](https://github.com/daeuniverse/honk)）；**预装最新版 honk-core（full 变体，含内嵌 doona 面板）**，开箱即用、LuCI 显示真实版本；**LuCI「检查更新」经 gh-proxy 镜像查询 GitHub Releases，可正常在线升级**（更新链路默认 full 变体，不会装回缺 UI 的 native-api 变体）；**默认配置采用 [qichiyuhub/rule](https://github.com/qichiyuhub/rule) 模板**（订阅/分组框架，LuCI 配置页填入订阅链接即可使用）
           - **本版移除**：Nikki Concord 全套（软件包 + 配置，代理统一由 Honk 承担）、WiFi 计划插件（wifischedule）
+          - **Honk 开机自启修复**：开机时等待默认路由就绪（最多 120 秒）再启动 honk-core，避免中继上游未就绪时订阅拉取失败（Network unreachable）导致"状态运行中但 0 节点、代理失败"
           - **ttyd 网页终端默认开机自启**
           EOF
 

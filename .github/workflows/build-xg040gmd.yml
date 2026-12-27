@@ -140,9 +140,11 @@ jobs:
           # of the box and LuCI shows a real version instead of not-installed.
           # LuCI "Check for updates" keeps working online via honk-install.
           HONK_DL=""
+          # NOTE: honk marks every release prerelease=true, so only drafts are
+          # excluded here; the tag regex keeps debug.* tags out.
           for TAG in $(curl -fsSL --retry 3 --max-time 120 \
               "https://gh-proxy.com/https://api.github.com/repos/daeuniverse/honk/releases?per_page=10" \
-              | jq -r '.[] | select(.draft != true and .prerelease != true) | .tag_name' \
+              | jq -r '.[] | select(.draft != true) | .tag_name' \
               | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' | head -3); do
             TAR="honk-core-${TAG}-aarch64-unknown-linux-musl-full.tar.gz"
             if curl -fsSL --retry 3 --max-time 300 \
